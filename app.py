@@ -50,19 +50,24 @@ def plot_distribution(result, zoom):
 
 def display_result(result):
     st.subheader(f"{result['candidate_a']} − {result['candidate_b']}")
-    columns = st.columns(4)
+    right_tail_reference = result.get("right_tail_reference")
+    columns = st.columns(5 if right_tail_reference is not None else 4)
     columns[0].metric("同票所數", len(result["ties"]))
     columns[1].metric("附近每格平均所數", f"{result['neighbor_mean']:.1f}")
     columns[2].metric("0 票差高出所數", f"{result['local_excess']:+.1f}")
-    columns[3].metric("單尾 p 值", f"{result['p_value']:.4f}")
+    columns[3].metric("右尾 p 值", f"{result['p_value']:.4f}")
+    if right_tail_reference is not None:
+        columns[4].metric(
+            "模擬第 95 百分位",
+            f"{right_tail_reference:.1f} 所",
+            help="右尾參考值。統計量為同票所數減去附近每格平均所數。顯著性以右尾 p 值是否 ≤ 0.05 判定。",
+        )
     status = "在此模型下，0 票差相對附近偏高。" if result["p_value"] <= .05 else "在此模型下，未見 0 票差相對附近顯著偏高。"
     st.info(status)
     view = st.radio("顯示範圍", ["−100 到 +100 票", "全距"], horizontal=True)
     plot_distribution(result, view.startswith("−"))
-    low, high = result["reference_interval"]
     st.caption(
-        f"模擬的中央 95% 基準範圍為 {low:.1f} 至 {high:.1f} 所。"
-        f" {result['simulations']:,} 次模擬中有 {result['exceedances']:,} 次"
+        f"{result['simulations']:,} 次模擬中有 {result['exceedances']:,} 次"
         "的統計量達到或超過實際值。"
     )
     with st.expander("檢視同票明細"):
