@@ -6,7 +6,7 @@ import altair as alt
 import requests
 import streamlit as st
 
-BACKEND_URL = os.getenv("BACKEND_URL", "http://127.0.0.1:8001").rstrip("/")
+BACKEND_URL = os.getenv("BACKEND_URL", "").strip().rstrip("/")
 COLORS = ["#bc492d", "#326e76", "#a8afbb"]
 
 
@@ -85,6 +85,10 @@ def display_result(result):
 
 st.set_page_config(page_title="投開票所同票分析", layout="wide")
 st.title("投開票所同票分析")
+if not BACKEND_URL:
+    st.error("尚未設定 BACKEND_URL，請設定後端 API 位址後重新啟動。")
+    st.stop()
+
 upload = st.file_uploader(
     "上傳單一場選舉的得票 CSV", type=["csv"],
     help="UTF-8，必填欄位 district、precinct、candidate、votes。",
@@ -108,7 +112,7 @@ try:
     if st.button("執行同票檢定", type="primary"):
         st.session_state.pop("analysis_result", None)
         with st.spinner("正在模擬投開票所同票次數…"):
-            st.session_state["analysis_result"] = call_api("analyze", upload, {"a": a, "b": b})
+            st.session_state["analysis_result"] = call_api("predict", upload, {"a": a, "b": b})
     result = st.session_state.get("analysis_result")
     if result and (result["candidate_a"], result["candidate_b"]) == (a, b):
         display_result(result)
